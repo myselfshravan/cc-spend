@@ -52,7 +52,8 @@ function flagValues(name) {
 }
 const flagValue = name => flagValues(name).pop();
 
-const port = parseInt(flagValue('--port') || '3456', 10);
+const portArg = flagValue('--port') || '3456';
+const port = parseInt(portArg, 10);
 const noOpen = args.includes('--no-open');
 const dirs = flagValues('--dir');
 let from = flagValue('--from');
@@ -60,13 +61,13 @@ const to = flagValue('--to');
 const days = flagValue('--days');
 const account = flagValue('--account');
 
-if (isNaN(port)) fail('--port must be a number');
+if (!/^\d+$/.test(portArg) || port < 1 || port > 65535) fail('--port must be a number from 1 to 65535');
 for (const [name, value] of [['--from', from], ['--to', to]]) {
   if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) fail(`${name} must be a date like 2026-10-01`);
 }
 if (days) {
   const n = parseInt(days, 10);
-  if (isNaN(n) || n < 1) fail('--days must be a positive number');
+  if (!/^\d+$/.test(days) || n < 1) fail('--days must be a positive whole number');
   const d = new Date();
   d.setDate(d.getDate() - (n - 1));
   const pad = x => String(x).padStart(2, '0');
