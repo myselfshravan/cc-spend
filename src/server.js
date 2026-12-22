@@ -2,9 +2,25 @@ const express = require('express');
 const path = require('path');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+// The dashboard serves your prompts and session history. Binding to loopback is not
+// enough on its own: a web page can DNS-rebind its own domain to 127.0.0.1 and read
+// the API. Only answer requests addressed to a loopback host name.
+function isLocalHost(hostHeader) {
+  if (typeof hostHeader !== 'string') return false;
+  const host = hostHeader.replace(/:\d+$/, '').toLowerCase();
+  return LOCAL_HOSTS.has(host);
+}
 
 function createServer({ dirs = [] } = {}) {
   const app = express();
+  app.disable('x-powered-by');
+
+  app.use((req, res, next) => {
+    if (isLocalHost(req.headers.host)) return next();
+    res.status(403).json({ error: 'cc-spend only answers requests to localhost' });
+  });
 
   // Parsed usage is cached; filters are applied per request (reparse via refresh endpoint)
   let usagePromise = null;
@@ -73,4 +89,4 @@ function createServer({ dirs = [] } = {}) {
   return app;
 }
 
-module.exports = { createServer };
+module.exports = { createServer, isLocalHost };

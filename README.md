@@ -1,6 +1,9 @@
 # cc-spend
 
-See what your Claude Code usage actually costs. One command, runs locally.
+[![CI](https://github.com/myselfshravan/cc-spend/actions/workflows/ci.yml/badge.svg)](https://github.com/myselfshravan/cc-spend/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@shravanrevanna/cc-spend)](https://www.npmjs.com/package/@shravanrevanna/cc-spend)
+
+**See what your Claude Code usage actually costs. One command, runs locally.**
 
 ```
 npx @shravanrevanna/cc-spend
@@ -21,7 +24,7 @@ Opens a dashboard in your browser with your tokens, API-equivalent cost and cach
 - **Subagents included.** Subagent transcripts are counted and attributed to the turn that started them.
 - **Export.** Download sessions, daily totals, models, projects or top prompts as CSV, or the full report as JSON.
 - **Dark and light themes.** Follows your system setting; the toggle remembers your choice.
-- **Private.** Binds to `127.0.0.1` only and never sends your data anywhere.
+- **Private.** Binds to `127.0.0.1` only, refuses requests addressed to any other host name (so a web page can't DNS-rebind its way to your prompts), and never sends your data anywhere.
 
 ![Session drawer with cost per turn](docs/session-drawer.jpg)
 
@@ -52,6 +55,18 @@ cc-spend --no-open                       # don't open the browser
 `--dir` is repeatable and takes an optional `label=` prefix. Without it, cc-spend finds your config folders on its own.
 The date range and account can also be changed in the dashboard, and the URL keeps the current view.
 
+## How it works
+
+```mermaid
+flowchart LR
+  A["~/.claude, ~/.claude-*,<br/>$CLAUDE_CONFIG_DIR"] -->|JSONL transcripts| B[parser.js]
+  B -->|dedupe by requestId + message.id<br/>attach subagents to their turn| C[priced usage]
+  C -->|list prices, 5m and 1h cache tiers| D[Express on 127.0.0.1]
+  D -->|/api/data, /api/session| E[Dashboard in your browser]
+```
+
+No database, no telemetry, no account. Everything is read from the transcripts Claude Code already writes to disk.
+
 ## How cost is counted
 
 Claude Code writes each response as several JSONL rows and copies rows into resumed sessions, so cc-spend dedupes usage by `requestId` + `message.id` before adding anything up. Costs are what the same tokens would cost on the Anthropic API at list price. Subscription plans bill differently, so treat the number as the value you got out of your plan, not your invoice.
@@ -60,7 +75,7 @@ Claude Code writes each response as several JSONL rows and copies rows into resu
 
 ```
 npm install
-npm test                 # parser tests
+npm test                 # parser and server tests
 npm run demo             # write demo transcripts and print the command to view them
 npm start
 ```
